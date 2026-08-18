@@ -96,7 +96,25 @@ async function sendOTPEmail(targetEmail, otpCode) {
 // ==========================================
 // AUTHENTICATION & SECURITY ROUTES
 // ==========================================
+// Admin Check Helper
+const requireAdmin = async (req, res, next) => {
+  const { adminEmail } = req.headers;
+  const user = await User.findOne({ email: adminEmail });
+  if (!user || user.role !== 'admin') {
+    return res.status(403).json({ message: "Admin access required." });
+  }
+  next();
+};
 
+// Example Admin API: Fetch all pending student verifications
+app.get('/api/admin/pending-users', requireAdmin, async (req, res) => {
+  try {
+    const pendingUsers = await User.find({ status: 'pending' });
+    res.json(pendingUsers);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 // STEP 1: Request OTP for Registration
 app.post('/api/auth/send-otp', async (req, res) => {
   try {
